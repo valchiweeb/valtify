@@ -771,6 +771,83 @@ async function fetchYtmUpstream(videoId, quality, rangeHeader, forceRefresh = fa
   return { upstream, info };
 }
 
+async function streamYtmChunked(videoId, quality, { onStart, onChunk, isAborted }) {
+  const CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB bounded Range chunks bypass YouTube single-GET throttling
+  let info = await extractYtmAudioInfo(videoId, quality, false);
+  let pos = 0;
+  let total = 0;
+  let started = false;
+
+  while (!isAborted()) {
+    const end = total > 0 ? Math.min(pos + CHUNK_SIZE - 1, total - 1) : pos + CHUNK_SIZE - 1;
+    let resp = null;
+    let lastErr = null;
+
+    for (let attempt = 0; attempt < 3 && !isAborted(); attempt++) {
+      try {
+        const headers = sanitizeUpstreamHeaders(info.headers);
+        headers.Range = `bytes=${pos}-${end}`;
+        const r = await fetch(info.url, {
+          headers,
+          redirect: 'follow',
+          signal: AbortSignal.timeout(25_000),
+        });
+        if (r.status === 403 || r.status === 410) {
+          info = await extractYtmAudioInfo(videoId, quality, true);
+          continue;
+        }
+        if (!r.ok && r.status !== 206) {
+          throw new Error(`HTTP ${r.status}`);
+        }
+        resp = r;
+        break;
+      } catch (err) {
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+
+    if (isAborted()) return;
+    if (!resp) {
+      if (!started && quality !== 'medium') {
+        return streamYtmChunked(videoId, 'medium', { onStart, onChunk, isAborted });
+      }
+      throw lastErr || new Error('Chunk download failed');
+    }
+
+    const cr = resp.headers.get('content-range') || '';
+    const m = cr.match(/\/(\d+)$/);
+    if (m) total = Number(m[1]) || 0;
+    else if (!total) {
+      const cl = Number(resp.headers.get('content-length')) || 0;
+      if (resp.status === 200 && cl > 0) total = cl;
+    }
+
+    if (!started) {
+      started = true;
+      onStart?.({ info, total });
+    }
+
+    let gotBytes = 0;
+    const reader = resp.body.getReader();
+    try {
+      while (!isAborted()) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        gotBytes += value.byteLength;
+        await onChunk(value);
+      }
+    } finally {
+      reader.cancel().catch(() => {});
+    }
+
+    if (gotBytes === 0) break;
+    pos += gotBytes;
+    if (total > 0 && pos >= total) break;
+    if (resp.status === 200 && total === 0) break;
+  }
+}
+
 async function proxyYtmStream(req, res, videoId, qualityParam = 'high') {
   if (!YTM_VIDEO_ID_RE.test(videoId)) {
     res.writeHead(400);
@@ -1870,6 +1947,112 @@ const server = http.createServer(async (req, res) => {
       const videoId = decodeURIComponent(pathname.slice('/api/stream/ytm/'.length));
       const quality = parsedUrl.searchParams.get('quality') || 'high';
       return proxyYtmStream(req, res, videoId, quality);
+    }
+
+    if (pathname.startsWith('/api/download/ytm/') && req.method === 'GET') {
+      const videoId = decodeURIComponent(pathname.slice('/api/download/ytm/'.length));
+      const quality = normalizeYtmQuality(parsedUrl.searchParams.get('quality') || 'high');
+      const title = parsedUrl.searchParams.get('title') || videoId;
+      const artist = parsedUrl.searchParams.get('artist') || '';
+      if (!YTM_VIDEO_ID_RE.test(videoId)) {
+        res.writeHead(400);
+        return res.end('Invalid video ID');
+      }
+      const cleanName = (s) => String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim();
+      const baseName = cleanName(artist ? `${artist} - ${title}` : title).slice(0, 120) || videoId;
+      let closed = false;
+      req.on('close', () => { closed = true; });
+      try {
+        await streamYtmChunked(videoId, quality, {
+          isAborted: () => closed || res.destroyed || res.writableEnded,
+          onStart: ({ info, total }) => {
+            const ext = (info.mime || '').includes('webm') ? 'webm' : 'm4a';
+            const fileName = `${baseName}.${ext}`;
+            const headers = {
+              'Content-Type': info.mime || 'audio/mp4',
+              'Content-Disposition': `attachment; filename="${fileName.replace(/"/g, '')}"`,
+              'Cache-Control': 'no-store',
+            };
+            if (total > 0) headers['Content-Length'] = String(total);
+            res.writeHead(200, headers);
+          },
+          onChunk: async (value) => {
+            if (!res.writableEnded && !res.destroyed) {
+              if (!res.write(value)) {
+                await new Promise((r) => res.once('drain', r));
+              }
+            }
+          },
+        });
+        if (!res.writableEnded && !res.destroyed) res.end();
+      } catch {
+        if (!res.headersSent) {
+          res.writeHead(502);
+          res.end('Download failed');
+        } else if (!res.writableEnded && !res.destroyed) {
+          res.end();
+        }
+      }
+      return;
+    }
+
+    if (pathname === '/api/download/batch' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const cleanName = (s) => String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim();
+      const quality = normalizeYtmQuality(body.quality || 'high');
+      const folderName = cleanName(body.name || 'Downloads').slice(0, 80) || 'Downloads';
+      const tracks = Array.isArray(body.tracks) ? body.tracks.slice(0, 100) : [];
+      if (!tracks.length) return sendJson(res, 400, { error: 'Daftar lagu kosong' });
+
+      const targetDir = path.join(MUSIC_DIR, folderName);
+      fs.mkdirSync(targetDir, { recursive: true });
+
+      let downloaded = 0;
+      let skipped = 0;
+      let failed = 0;
+
+      for (const t of tracks) {
+        const videoId = t?.videoId || (String(t?.id || '').startsWith('ytm:') ? String(t.id).slice(4) : '');
+        if (!YTM_VIDEO_ID_RE.test(videoId)) {
+          skipped++;
+          continue;
+        }
+        const artist = String(t.artist || '').split(',')[0].trim();
+        const title = String(t.title || videoId).trim();
+        const baseName = cleanName(artist ? `${artist} - ${title}` : title).slice(0, 120) || videoId;
+        const outPath = path.join(targetDir, `${baseName}.m4a`);
+        if (fs.existsSync(outPath) && fs.statSync(outPath).size > 16384) {
+          skipped++;
+          continue;
+        }
+        const tmpPath = `${outPath}.part`;
+        const ws = fs.createWriteStream(tmpPath);
+        try {
+          await streamYtmChunked(videoId, quality, {
+            isAborted: () => false,
+            onChunk: async (value) => {
+              if (!ws.write(Buffer.from(value))) {
+                await new Promise((r) => ws.once('drain', r));
+              }
+            },
+          });
+          await new Promise((r) => ws.end(r));
+          if (fs.existsSync(tmpPath) && fs.statSync(tmpPath).size > 16384) {
+            fs.renameSync(tmpPath, outPath);
+            downloaded++;
+          } else {
+            try { fs.unlinkSync(tmpPath); } catch {}
+            failed++;
+          }
+        } catch {
+          await new Promise((r) => ws.end(r));
+          try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch {}
+          failed++;
+        }
+      }
+
+      scanLocalTracks();
+      return sendJson(res, 200, { ok: true, folder: targetDir, downloaded, skipped, failed });
     }
 
     // Static files

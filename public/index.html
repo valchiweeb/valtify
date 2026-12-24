@@ -207,6 +207,7 @@
               <p class="muted" id="playlistMeta">0 lagu</p>
               <div class="row-actions">
                 <button class="btn-primary" id="playPlaylistBtn">Putar Semua</button>
+                <button class="pill-outline" id="downloadPlaylistBtn">↓ Download</button>
                 <button class="pill-outline" id="renamePlaylistBtn">Ubah Nama</button>
                 <button class="btn-danger-ghost" id="deletePlaylistBtn">Hapus Playlist</button>
               </div>
@@ -495,6 +496,28 @@
 
   <!-- Toast & Modal -->
   <div class="toast" id="toast"></div>
+  <!-- Download Quality Picker Modal -->
+  <div class="modal-backdrop hidden" id="downloadModal">
+    <div class="modal">
+      <h3>Pilih Kualitas Download</h3>
+      <p class="muted" id="downloadModalLabel" style="margin-top:4px;font-size:0.84rem;"></p>
+      <div class="modal-list" style="margin-top:14px;">
+        <button class="modal-list-item" data-dl-q="high">
+          <strong>HIGH</strong> — M4A Terbaik (jernih, stabil)
+        </button>
+        <button class="modal-list-item" data-dl-q="medium">
+          <strong>STD</strong> — M4A Standar (~128 kbps)
+        </button>
+        <button class="modal-list-item" data-dl-q="low">
+          <strong>LOW</strong> — Hemat Kuota (~48–64 kbps)
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeDownloadModalBtn">Batal</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="playlistModal">
     <div class="modal">
       <h3 id="modalTitle">Tambahkan ke Playlist</h3>
@@ -639,6 +662,6 @@
   </div>
 
   <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
-  <script src="/app.js?v=13"></script>
+  <script src="/app.js?v=15"></script>
 </body>
 </html>

@@ -53,6 +53,7 @@
     crossfadeSec: [0, 3, 6, 9, 12].includes(Number(localStorage.getItem('valmusic:crossfadeSec')))
       ? Number(localStorage.getItem('valmusic:crossfadeSec'))
       : 0,
+    directAudio: localStorage.getItem('valmusic:directAudio') !== '0', // default ON: bypasses AudioContext so PC EQ applies cleanly
     radioLoading: false,
     autoplayRadio: true,
   };
@@ -216,6 +217,8 @@
   }
 
   function ensureRealEqualizer() {
+    // Direct Audio mode skips Web Audio hijack so output matches downloaded file & PC/Realtek/APO EQ 1:1
+    if (state.directAudio) return;
     if (eqConnected) {
       if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
       connectDeckToEq(audioA);
@@ -238,7 +241,31 @@
     }
   }
 
+  let volumeFadeTimer = null;
+  function fadeDecksVolume(outgoing, incoming, fadeSec) {
+    clearInterval(volumeFadeTimer);
+    const targetVol = Number(outgoing.volume) || 0.85;
+    incoming.volume = 0;
+    const t0 = performance.now();
+    const durMs = Math.max(120, fadeSec * 1000);
+    volumeFadeTimer = setInterval(() => {
+      const p = Math.min(1, (performance.now() - t0) / durMs);
+      const angle = p * Math.PI * 0.5;
+      try {
+        outgoing.volume = Math.max(0, Math.min(1, targetVol * Math.cos(angle)));
+        incoming.volume = Math.max(0, Math.min(1, targetVol * Math.sin(angle)));
+      } catch {}
+      if (p >= 1) {
+        clearInterval(volumeFadeTimer);
+        volumeFadeTimer = null;
+        try { incoming.volume = targetVol; } catch {}
+      }
+    }, 30);
+  }
+
   function resetDeckGains() {
+    clearInterval(volumeFadeTimer);
+    volumeFadeTimer = null;
     const now = audioCtx?.currentTime || 0;
     const activeNode = deckNodes.get(audio);
     const otherNode = deckNodes.get(standbyAudio);
@@ -1038,7 +1065,7 @@
         outNode.gain.gain.setValueCurveAtTime(makeEqualPowerCurve('out'), t0, fadeSec);
         inNode.gain.gain.setValueCurveAtTime(makeEqualPowerCurve('in'), t0, fadeSec);
       } else {
-        resetDeckGains();
+        fadeDecksVolume(outgoing, incoming, fadeSec);
       }
 
       updateNowPlayingUI();
@@ -1206,6 +1233,15 @@
             outgoing.load();
           }
         }, 180);
+      } else if (wasPlaying) {
+        fadeDecksVolume(outgoing, incoming, 0.14);
+        qualitySwapTimer = setTimeout(() => {
+          if (standbyAudio === outgoing) {
+            outgoing.pause();
+            outgoing.removeAttribute('src');
+            outgoing.load();
+          }
+        }, 180);
       } else {
         resetDeckGains();
         outgoing.pause();
@@ -1345,6 +1381,7 @@
           <div class="row-dur">${t.duration ? fmtTime(t.duration) : '--:--'}</div>
           <div class="row-btns">
             ${t.source === 'ytm' && t.videoId ? `<button class="icon-btn btn-radio" data-action="radio" title="Mulai Radio YT Music dari lagu ini">Radio</button>` : ''}
+            ${t.source === 'ytm' && t.videoId ? `<button class="icon-btn" data-action="download" title="Download lagu (pilih kualitas)">↓</button>` : ''}
             <button class="icon-btn btn-fav ${liked ? 'active' : ''}" data-action="fav" title="Sukai">♥</button>
             ${opts.playlistId ? `<button class="icon-btn" data-action="remove" title="Hapus dari playlist">×</button>` : `<button class="icon-btn" data-action="add" title="Tambah ke playlist">+</button>`}
           </div>
@@ -1373,6 +1410,7 @@
           showToast(`Memulai Radio dari "${track.title}"`);
         }
         if (action === 'fav') toggleFavorite(track);
+        if (action === 'download') openDownloadModal({ mode: 'single', label: `${track.artist} — ${track.title}`, track });
         if (action === 'add') openAddToPlaylistModal(track);
         if (action === 'remove') removeFromPlaylist(opts.playlistId, track.id);
       });
@@ -2005,7 +2043,10 @@
                 <div class="lib-pl-name">${escapeHtml(p.name)}</div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                   <div class="lib-pl-sub" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.artist)}</div>
-                  <button type="button" class="pill-outline" data-save-pl="${escapeHtml(p.playlistId)}" style="padding:3px 9px;font-size:0.72rem;flex-shrink:0;" title="Impor ke Koleksi">+ Simpan</button>
+                  <div style="display:flex;gap:4px;flex-shrink:0;">
+                    <button type="button" class="pill-outline" data-dl-pl="${escapeHtml(p.playlistId)}" style="padding:3px 8px;font-size:0.72rem;" title="Download playlist ke Musik Lokal">↓</button>
+                    <button type="button" class="pill-outline" data-save-pl="${escapeHtml(p.playlistId)}" style="padding:3px 9px;font-size:0.72rem;" title="Impor ke Koleksi">+ Simpan</button>
+                  </div>
                 </div>
               </div>
             `).join('')}
@@ -2017,6 +2058,26 @@
             if (saveBtn) {
               e.stopPropagation();
               openAndImportYtmPlaylist(saveBtn.dataset.savePl, true);
+              return;
+            }
+            const dlBtn = e.target.closest('[data-dl-pl]');
+            if (dlBtn) {
+              e.stopPropagation();
+              fetch(`/api/ytm/playlist?id=${encodeURIComponent(dlBtn.dataset.dlPl)}`)
+                .then((r) => r.json())
+                .then((plData) => {
+                  if (!plData?.tracks?.length) {
+                    showToast('Playlist kosong atau privat.');
+                    return;
+                  }
+                  openDownloadModal({
+                    mode: 'batch',
+                    label: `Playlist "${plData.name}" (${plData.tracks.length} lagu) → Musik Lokal`,
+                    name: plData.name,
+                    tracks: plData.tracks,
+                  });
+                })
+                .catch(() => showToast('Gagal memuat playlist untuk download.'));
               return;
             }
             openAndImportYtmPlaylist(card.dataset.playPl, false);
@@ -2265,6 +2326,57 @@
     updateNowPlayingUI();
     if (state.view === 'library') renderLibrary();
     showToast(data.favorited ? 'Ditambahkan ke Disukai' : 'Dihapus dari Disukai');
+  }
+
+  let pendingDownloadPayload = null;
+  function openDownloadModal(payload) {
+    if (!payload) return;
+    pendingDownloadPayload = payload;
+    const modal = $('#downloadModal');
+    const label = $('#downloadModalLabel');
+    if (label) label.textContent = payload.label || '';
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  async function executeDownload(quality) {
+    const payload = pendingDownloadPayload;
+    pendingDownloadPayload = null;
+    $('#downloadModal')?.classList.add('hidden');
+    if (!payload) return;
+
+    if (payload.mode === 'single' && payload.track?.videoId) {
+      const t = payload.track;
+      const url = `/api/download/ytm/${encodeURIComponent(t.videoId)}?quality=${encodeURIComponent(quality)}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`Mengunduh (${quality.toUpperCase()}): ${t.title}`);
+      return;
+    }
+
+    if (payload.mode === 'batch' && payload.tracks?.length) {
+      showToast(`Mengunduh ${payload.tracks.length} lagu (${quality.toUpperCase()}) ke Musik Lokal...`);
+      try {
+        const res = await fetch('/api/download/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: payload.name || 'Downloads',
+            quality,
+            tracks: payload.tracks,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mengunduh');
+        showToast(`Selesai: ${data.downloaded} diunduh, ${data.skipped} dilewati, ${data.failed} gagal`);
+        if (state.view === 'local') loadLocalLibrary(false);
+      } catch (err) {
+        showToast(err.message || 'Gagal mengunduh playlist/album.');
+      }
+    }
   }
 
   function openAddToPlaylistModal(track) {
@@ -2584,12 +2696,22 @@
           <p class="muted"><span class="artist-link" id="albumArtistLink" data-artist-id="${escapeHtml(data.artistId || '')}" data-artist-name="${escapeHtml(data.artist)}">${escapeHtml(data.artist)}</span> · ${data.tracks.length} lagu</p>
           <div class="entity-actions">
             <button class="btn-primary" id="albumPlayAllBtn">▶ Putar Album</button>
+            <button class="pill-outline" id="albumDownloadBtn">↓ Download Album</button>
           </div>
         </div>
       `;
       $('#albumArtistLink')?.addEventListener('click', () => openArtistPage(data.artistId, data.artist));
       $('#albumPlayAllBtn')?.addEventListener('click', () => {
         if (data.tracks.length) playTrack(data.tracks[0], data.tracks, { useRadio: false });
+      });
+      $('#albumDownloadBtn')?.addEventListener('click', () => {
+        if (!data.tracks.length) return;
+        openDownloadModal({
+          mode: 'batch',
+          label: `Album "${data.name}" (${data.tracks.length} lagu) → Musik Lokal`,
+          name: `${data.artist} - ${data.name}`,
+          tracks: data.tracks,
+        });
       });
 
       renderTrackTable($('#albumTracksList'), data.tracks, { emptyText: 'Album ini kosong.' });
@@ -2744,6 +2866,26 @@
     $('#playPlaylistBtn').addEventListener('click', () => {
       const pl = state.library.playlists.find((p) => p.id === state.activePlaylistId);
       if (pl?.tracks.length) playTrack(pl.tracks[0], pl.tracks);
+    });
+    $('#downloadPlaylistBtn')?.addEventListener('click', () => {
+      const pl = state.library.playlists.find((p) => p.id === state.activePlaylistId);
+      if (!pl?.tracks?.length) {
+        showToast('Playlist kosong.');
+        return;
+      }
+      openDownloadModal({
+        mode: 'batch',
+        label: `Playlist "${pl.name}" (${pl.tracks.length} lagu) → Musik Lokal`,
+        name: pl.name,
+        tracks: pl.tracks,
+      });
+    });
+    $('#closeDownloadModalBtn')?.addEventListener('click', () => {
+      pendingDownloadPayload = null;
+      $('#downloadModal')?.classList.add('hidden');
+    });
+    document.querySelectorAll('#downloadModal [data-dl-q]').forEach((btn) => {
+      btn.addEventListener('click', () => executeDownload(btn.dataset.dlQ));
     });
     $('#renamePlaylistBtn')?.addEventListener('click', async () => {
       const pl = state.library.playlists.find((p) => p.id === state.activePlaylistId);
