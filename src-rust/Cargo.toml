@@ -1,0 +1,15 @@
+[package]
+name = "valmusic"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+tao = "0.33"
+wry = "0.51"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

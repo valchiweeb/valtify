@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>ValMusic OBS Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/overlay.css" />
+</head>
+<body>
+  <div class="stage pos-bottom-left" id="stage">
+    <div class="widget theme-glass" id="widget">
+      <!-- Dynamic album-art blurred ambient layer -->
+      <div class="ambient-bg" id="ambientBg"></div>
+      <div class="glass-sheen" aria-hidden="true"></div>
+
+      <div class="widget-main">
+        <!-- Cover / Vinyl -->
+        <div class="art-wrap" id="artWrap">
+          <img id="coverImg" alt="" referrerpolicy="no-referrer" />
+          <div class="art-fallback" id="artFallback">♪</div>
+          <div class="vinyl-grooves" aria-hidden="true"></div>
+          <div class="vinyl-hole" aria-hidden="true"></div>
+          <div class="art-ring" aria-hidden="true"></div>
+        </div>
+
+        <!-- Meta -->
+        <div class="meta">
+          <div class="badge-row" id="badgeRow">
+            <span class="status-pill">
+              <span class="status-dot" id="statusDot"></span>
+              <span class="status-text" id="statusText">STANDBY</span>
+            </span>
+            <span class="hq-pill" id="hqPill">HQ</span>
+          </div>
+
+          <div class="marquee-clip" id="titleClip">
+            <div class="title" id="trackTitle">ValMusic Ready</div>
+          </div>
+          <div class="marquee-clip" id="artistClip">
+            <div class="artist" id="trackArtist">Putar lagu dari ValMusic</div>
+          </div>
+
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill">
+                <span class="progress-glow"></span>
+              </div>
+            </div>
+            <div class="time-row">
+              <span id="timeCur">0:00</span>
+              <span id="timeTot">0:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated Equalizer (10 bars, driven by real FFT on Audius/Local) -->
+        <div class="viz" id="viz" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Optional inline live lyric line (fixed height, auto-scrolls if long) -->
+      <div class="inline-lyric hidden" id="inlineLyricWrap">
+        <span class="inline-lyric-text" id="inlineLyric"></span>
+      </div>
+    </div>
+  </div>
+  <script src="/overlay.js"></script>
+</body>
+</html>

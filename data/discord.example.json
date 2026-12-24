@@ -1,0 +1,8 @@
+{
+  "clientId": "YOUR_DISCORD_APPLICATION_ID",
+  "enabled": false,
+  "statusDisplayType": 1,
+  "showCover": true,
+  "showButtons": true,
+  "buttonLabel": "Listen on YT Music"
+}

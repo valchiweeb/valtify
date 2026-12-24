@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+
+# Rust build artifacts
+src-rust/target/
+
+# WebView2 runtime user data
+ValMusic.exe.WebView2/
+*.WebView2/
+
+# Local user data & credentials (never commit personal history or tokens)
+data/library.json
+data/discord.json
+music/*
+!music/.gitkeep
+
+# Built binaries (distributed via GitHub Releases)
+ValMusic.exe
+*.exe
+*.apk
+*.aab
+*.res
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

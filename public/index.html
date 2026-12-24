@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>ValMusic — Ad-Free HQ Streaming</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" id="ambientGlow"></div>
+  <canvas id="snowCanvas" class="snow-canvas hidden" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <button class="icon-btn" id="sidebarToggleBtn" title="Ciutkan / Perluas Sidebar" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
+          </svg>
+        </div>
+        <span class="brand-name">Val<span>Music</span></span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button class="nav-item" data-view="explore">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 14 14 10 12 16 10 14" fill="currentColor"/></svg>
+          <span>Eksplorasi</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Koleksi</span>
+        </button>
+        <button class="nav-item" data-view="local">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Musik Lokal</span>
+        </button>
+        <button class="nav-item" data-view="overlay">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>OBS Overlay</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-cta-row">
+        <button class="btn-new-pl" id="newPlaylistBtn" title="Buat Playlist Baru">+ Playlist baru</button>
+        <button class="btn-import-pl" id="importYtPlaylistBtn" title="Impor Playlist dari Profil YT Music">↓</button>
+      </div>
+
+      <button class="pl-pinned" id="pinnedLikesBtn">
+        <span class="pl-pinned-title">Musik yang Disukai</span>
+        <span class="pl-pinned-sub">📌 Playlist otomatis</span>
+      </button>
+
+      <div class="playlist-list" id="sidebarPlaylists"></div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="search-wrap">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input id="searchInput" type="search" placeholder="Telusuri lagu, album, artis, atau musik lokal..." autocomplete="off" />
+            <button id="clearSearchBtn" class="clear-search hidden" title="Hapus">×</button>
+          </div>
+          <div class="suggestions-box hidden" id="searchSuggestions"></div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn-ghost snow-toggle" id="snowToggleBtn" title="Efek Salju Natal">❄ Salju</button>
+          <a href="/overlay" target="_blank" class="btn-ghost" title="Buka OBS Overlay di tab baru">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Overlay
+          </a>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="content" id="content">
+        <!-- HOME VIEW (Authentic YouTube Music Layout) -->
+        <section class="view active" id="view-home">
+          <div class="chips" id="genreChips"></div>
+
+          <!-- Hidden legacy element kept for script compatibility -->
+          <div id="greetingTitle" class="hidden"></div>
+
+          <div id="personalizedSections"></div>
+          <div id="ytmHomeSections"></div>
+        </section>
+
+        <!-- EXPLORE VIEW (YouTube Music) -->
+        <section class="view" id="view-explore">
+          <div class="section-head">
+            <h1>Eksplorasi YouTube Music</h1>
+            <button class="pill-outline" id="refreshExploreBtn">Muat ulang</button>
+          </div>
+          <div id="exploreGrid"></div>
+        </section>
+
+        <!-- SEARCH VIEW -->
+        <section class="view" id="view-search">
+          <div class="section-head">
+            <div>
+              <h1 id="searchTitle">Hasil Pencarian</h1>
+              <span class="muted" id="searchCount"></span>
+            </div>
+            <div class="seg-group" id="searchFilterGroup">
+              <button class="seg active" data-stype="songs">Lagu</button>
+              <button class="seg" data-stype="videos">Video</button>
+              <button class="seg" data-stype="all">Semua</button>
+            </div>
+          </div>
+          <div class="track-table" id="searchResults"></div>
+        </section>
+
+        <!-- LIBRARY VIEW -->
+        <section class="view" id="view-library">
+          <div class="section-head">
+            <div>
+              <h1>Koleksi Anda</h1>
+              <span class="muted" id="libraryStats"></span>
+            </div>
+            <div class="row-actions" style="margin-top:0;">
+              <button class="pill-outline" id="exportLibraryBtn" title="Ekspor favorit, playlist, & riwayat ke JSON">↓ Backup</button>
+              <button class="pill-outline" id="importLibraryBtn" title="Pulihkan dari file backup JSON">↑ Restore</button>
+              <input type="file" id="importLibraryFile" accept=".json" class="hidden" />
+            </div>
+          </div>
+          <div class="sub-tabs" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;gap:8px;" id="libraryTabs">
+              <button class="sub-tab active" data-lib="favorites">Disukai</button>
+              <button class="sub-tab" data-lib="history">Riwayat</button>
+              <button class="sub-tab" data-lib="playlists">Playlist</button>
+            </div>
+            <div class="lib-filter-bar">
+              <input id="libFilterInput" type="search" placeholder="Filter dalam koleksi..." />
+              <select id="libSortSelect" title="Urutkan">
+                <option value="default">Urutan: Terbaru</option>
+                <option value="title">Judul A–Z</option>
+                <option value="artist">Artis A–Z</option>
+              </select>
+            </div>
+          </div>
+          <div class="track-table" id="libraryList"></div>
+        </section>
+
+        <!-- ARTIST VIEW (Spotify Style) -->
+        <section class="view" id="view-artist">
+          <div class="entity-hero" id="artistHero"></div>
+          <div class="ytm-shelf">
+            <div class="shelf-head"><h2 class="shelf-title" style="font-size:1.5rem;">Lagu Populer</h2></div>
+            <div class="track-table" id="artistTopSongs"></div>
+          </div>
+          <div class="ytm-shelf" id="artistAlbumsWrap">
+            <div class="shelf-head">
+              <h2 class="shelf-title" style="font-size:1.5rem;">Album &amp; Single</h2>
+              <div class="shelf-controls">
+                <button class="pill-outline" id="toggleAllAlbumsBtn">Lihat semua</button>
+                <button class="nav-circle" data-scroll-row="artistAlbumsRow" data-dir="-1" title="Geser kiri">‹</button>
+                <button class="nav-circle" data-scroll-row="artistAlbumsRow" data-dir="1" title="Geser kanan">›</button>
+              </div>
+            </div>
+            <div class="ytm-row" id="artistAlbumsRow"></div>
+          </div>
+          <div class="ytm-shelf" id="artistSimilarWrap">
+            <div class="shelf-head">
+              <h2 class="shelf-title" style="font-size:1.5rem;">Penggemar juga mendengarkan</h2>
+              <div class="shelf-controls">
+                <button class="nav-circle" data-scroll-row="artistSimilarRow" data-dir="-1" title="Geser kiri">‹</button>
+                <button class="nav-circle" data-scroll-row="artistSimilarRow" data-dir="1" title="Geser kanan">›</button>
+              </div>
+            </div>
+            <div class="ytm-row" id="artistSimilarRow"></div>
+          </div>
+        </section>
+
+        <!-- ALBUM VIEW (Spotify Style) -->
+        <section class="view" id="view-album">
+          <div class="entity-hero" id="albumHero"></div>
+          <div class="track-table" id="albumTracksList"></div>
+        </section>
+
+        <!-- PLAYLIST VIEW -->
+        <section class="view" id="view-playlist">
+          <div class="playlist-hero">
+            <div class="playlist-cover">♪</div>
+            <div>
+              <span class="eyebrow">PLAYLIST</span>
+              <h1 id="playlistTitle">Playlist</h1>
+              <p class="muted" id="playlistMeta">0 lagu</p>
+              <div class="row-actions">
+                <button class="btn-primary" id="playPlaylistBtn">Putar Semua</button>
+                <button class="pill-outline" id="renamePlaylistBtn">Ubah Nama</button>
+                <button class="btn-danger-ghost" id="deletePlaylistBtn">Hapus Playlist</button>
+              </div>
+            </div>
+          </div>
+          <div class="track-table" id="playlistTracks"></div>
+        </section>
+
+        <!-- LOCAL MUSIC VIEW -->
+        <section class="view" id="view-local">
+          <div class="section-head">
+            <div>
+              <h1>Musik Lokal (Lossless HQ)</h1>
+              <p class="muted" id="localFolderPath">Folder: e:\valmusic\music</p>
+            </div>
+            <button class="btn-primary" id="rescanLocalBtn">Scan Ulang Folder</button>
+          </div>
+          <div class="info-banner">
+            Taruh file <strong>.flac, .wav, .mp3 (320kbps), .m4a, .ogg</strong> di folder musik lokal. Gunakan nama file <code>Nama Artis - Judul Lagu.flac</code> agar metadata otomatis rapi.
+          </div>
+          <div class="track-table" id="localTracksList"></div>
+        </section>
+
+        <!-- OBS OVERLAY STUDIO VIEW -->
+        <section class="view" id="view-overlay">
+          <div class="section-head">
+            <div>
+              <h1>OBS Overlay Studio</h1>
+              <p class="muted">Tambahkan URL ini sebagai <strong>Browser Source</strong> di OBS Studio (ukuran 1920×1080 atau sesuai canvas).</p>
+            </div>
+          </div>
+
+          <div class="overlay-url-bar">
+            <input type="text" id="overlayUrlInput" readonly />
+            <button class="btn-primary" id="copyOverlayUrlBtn">Salin URL Overlay</button>
+          </div>
+          <div class="overlay-url-bar">
+            <input type="text" id="lyricsUrlInput" readonly />
+            <button class="btn-ghost" id="copyLyricsUrlBtn">Salin URL Lirik</button>
+          </div>
+
+          <div class="overlay-studio-grid">
+            <div class="overlay-preview-wrap">
+              <div class="preview-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span>Live Preview (Transparent Canvas)</span>
+                <div class="seg-group" id="previewModeGroup">
+                  <button class="seg active" data-pmode="/overlay">Overlay Utama</button>
+                  <button class="seg" data-pmode="/lyrics">Overlay Lirik</button>
+                </div>
+              </div>
+              <div class="overlay-preview-stage">
+                <iframe id="overlayPreviewFrame" src="about:blank" data-src="/overlay" title="Preview OBS Overlay"></iframe>
+              </div>
+            </div>
+
+            <div class="overlay-controls">
+              <div class="control-group">
+                <label>Tema Overlay</label>
+                <div class="theme-picker" id="overlayThemePicker">
+                  <button class="theme-opt active" data-theme="glass">Aurora Glass</button>
+                  <button class="theme-opt" data-theme="minimal">Broadcast Bar</button>
+                  <button class="theme-opt" data-theme="vinyl">Neon Vinyl</button>
+                  <button class="theme-opt" data-theme="ticker">Floating Pill</button>
+                  <button class="theme-opt" data-theme="cinema">Art Card</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>Posisi di Layar</label>
+                <div class="theme-picker" id="overlayPosPicker">
+                  <button class="theme-opt active" data-pos="bottom-left">Kiri Bawah</button>
+                  <button class="theme-opt" data-pos="bottom-right">Kanan Bawah</button>
+                  <button class="theme-opt" data-pos="top-left">Kiri Atas</button>
+                  <button class="theme-opt" data-pos="top-right">Kanan Atas</button>
+                </div>
+              </div>
+
+              <div class="control-group inline">
+                <label for="overlayAccentInput">Warna Aksen</label>
+                <input type="color" id="overlayAccentInput" value="#ff3b5c" />
+              </div>
+
+              <div class="control-group">
+                <label for="overlayScaleInput">Skala Overlay: <span id="overlayScaleVal">1.0×</span></label>
+                <input type="range" id="overlayScaleInput" min="0.7" max="1.4" step="0.05" value="1" />
+              </div>
+
+              <div class="toggle-list">
+                <label class="toggle"><input type="checkbox" id="optVisualizer" checked /> Tampilkan Visualizer</label>
+                <label class="toggle"><input type="checkbox" id="optProgress" checked /> Tampilkan Progress Bar</label>
+                <label class="toggle"><input type="checkbox" id="optQuality" checked /> Tampilkan Badge HQ</label>
+                <label class="toggle"><input type="checkbox" id="optLyricsOverlay" checked /> Tampilkan Lirik di Overlay Utama</label>
+                <label class="toggle"><input type="checkbox" id="optHidePaused" /> Sembunyikan saat Pause</label>
+              </div>
+
+              <div class="sidebar-divider" style="margin:6px 0;"></div>
+              <div style="font-size:0.86rem;font-weight:800;letter-spacing:0.04em;color:#fff;">Pengaturan Overlay Lirik (<code>/lyrics</code>)</div>
+
+              <div class="control-group">
+                <label>Posisi Lirik</label>
+                <div class="theme-picker" style="grid-template-columns:repeat(3,1fr);" id="lyricsPosPicker">
+                  <button class="theme-opt" data-lpos="top">Atas</button>
+                  <button class="theme-opt" data-lpos="center">Tengah</button>
+                  <button class="theme-opt active" data-lpos="bottom">Bawah</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>Perataan Teks</label>
+                <div class="theme-picker" style="grid-template-columns:repeat(3,1fr);" id="lyricsAlignPicker">
+                  <button class="theme-opt" data-lalign="left">Kiri</button>
+                  <button class="theme-opt active" data-lalign="center">Tengah</button>
+                  <button class="theme-opt" data-lalign="right">Kanan</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label for="lyricsFontSizeInput">Ukuran Font Maks: <span id="lyricsFontSizeVal">30px</span></label>
+                <input type="range" id="lyricsFontSizeInput" min="18" max="44" step="1" value="30" />
+              </div>
+
+              <div class="control-group">
+                <label for="lyricsWidthInput">Lebar Kotak Lirik: <span id="lyricsWidthVal">860px</span></label>
+                <input type="range" id="lyricsWidthInput" min="500" max="1200" step="20" value="860" />
+              </div>
+
+              <div class="control-group">
+                <label for="lyricsBgOpacityInput">Opasitas Background: <span id="lyricsBgOpacityVal">56%</span></label>
+                <input type="range" id="lyricsBgOpacityInput" min="0" max="90" step="2" value="56" />
+              </div>
+
+              <div class="toggle-list">
+                <label class="toggle"><input type="checkbox" id="optLyricsAutoFit" checked /> Auto-Fit Ukuran Font (Anti Kepotong)</label>
+                <label class="toggle"><input type="checkbox" id="optLyricsContext" checked /> Tampilkan Baris Sebelum/Sesudah</label>
+                <label class="toggle"><input type="checkbox" id="optLyricsTag" checked /> Tampilkan Judul &amp; Artis</label>
+                <label class="toggle"><input type="checkbox" id="optLyricsGlow" checked /> Efek Glow Lirik</label>
+              </div>
+            </div>
+
+            <div class="card-panel">
+              <h3>Discord Rich Presence <span class="muted" id="discordStatusBadge" style="font-size:0.78rem;font-weight:500;"></span></h3>
+              <div class="toggle-list" style="margin-bottom:12px;">
+                <label class="toggle"><input type="checkbox" id="optDiscordEnabled" checked /> Aktifkan Discord RPC</label>
+                <label class="toggle"><input type="checkbox" id="optDiscordCover" checked /> Tampilkan Cover Art</label>
+                <label class="toggle"><input type="checkbox" id="optDiscordButtons" checked /> Tampilkan Tombol Link YT Music</label>
+              </div>
+              <div class="control-group">
+                <label for="discordDisplaySelect">Teks Header "Listening to ..."</label>
+                <select id="discordDisplaySelect">
+                  <option value="1">Nama Artis (seperti Spotify)</option>
+                  <option value="2">Judul Lagu</option>
+                  <option value="0">Nama App (ValMusic)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="discordBtnLabelInput">Label Tombol Discord</label>
+                <input id="discordBtnLabelInput" type="text" maxlength="32" placeholder="Listen on YT Music" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Right Drawer (Antrean / Lirik / Video) -->
+    <aside class="queue-drawer" id="queueDrawer">
+      <div class="queue-head">
+        <div class="drawer-tabs">
+          <button class="d-tab active" data-dtab="queue">Antrean</button>
+          <button class="d-tab" data-dtab="lyrics">Lirik</button>
+          <button class="d-tab" data-dtab="video">Video</button>
+        </div>
+        <button class="icon-btn" id="closeQueueBtn" title="Tutup">×</button>
+      </div>
+      <div class="drawer-pane active" id="pane-queue">
+        <div class="queue-toolbar">
+          <span class="muted" id="queueCountLabel">0 lagu</span>
+          <button class="link-btn" id="clearQueueBtn">Bersihkan</button>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </div>
+      <div class="drawer-pane" id="pane-lyrics">
+        <div class="queue-toolbar" id="lyricsToolbar">
+          <span class="muted" id="lyricsLangLabel">Lirik</span>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="pill-outline" id="lyricOffsetMinus" title="Percepat lirik 0.5 detik" style="height:24px;padding:0 7px;font-size:0.72rem;">−0.5s</button>
+            <span class="muted" id="lyricOffsetVal" style="font-size:0.7rem;min-width:34px;text-align:center;">0.0s</span>
+            <button class="pill-outline" id="lyricOffsetPlus" title="Tunda lirik 0.5 detik" style="height:24px;padding:0 7px;font-size:0.72rem;">+0.5s</button>
+            <button class="pill-outline hidden" id="toggleRomanizeBtn" style="height:24px;font-size:0.7rem;padding:0 8px;">Latin: ON</button>
+          </div>
+        </div>
+        <div class="lyrics-box" id="lyricsBox">
+          <div class="empty-state">Putar lagu untuk memuat lirik tersinkronisasi.</div>
+        </div>
+      </div>
+      <div class="drawer-pane" id="pane-video">
+        <div class="yt-video-container" id="ytVideoContainer">
+          <div id="ytPlayerMount"></div>
+        </div>
+        <p class="yt-note">
+          Playback YouTube Music memakai <strong>YouTube IFrame Player resmi</strong>. Tanpa iklan resmi membutuhkan akun YouTube Premium. Gunakan tab <strong>Musik Lokal</strong> untuk audio lossless offline.
+        </p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Sticky Player Bar -->
+  <footer class="player-bar">
+    <div class="progress-rail" id="progressRail">
+      <div class="progress-fill" id="progressFill"></div>
+      <div class="progress-thumb" id="progressThumb"></div>
+    </div>
+
+    <div class="player-left">
+      <button class="icon-btn" id="prevBtn" title="Sebelumnya">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="play-btn" id="playPauseBtn" title="Putar / Jeda (Spasi)">
+        <svg id="playIcon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      </button>
+      <button class="icon-btn" id="nextBtn" title="Berikutnya">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <span class="time-display"><span id="curTime">0:00</span> / <span id="totTime">0:00</span></span>
+    </div>
+
+    <div class="player-center">
+      <div class="now-thumb" id="nowThumb">♪</div>
+      <div class="now-meta">
+        <div class="now-title" id="nowTitle">Pilih lagu untuk diputar</div>
+        <div class="now-sub">
+          <span id="nowArtist">ValMusic · Tanpa Iklan</span>
+          <span class="mini-hq hidden" id="nowQuality">HQ</span>
+        </div>
+      </div>
+      <div class="now-actions">
+        <button class="icon-btn" id="likeBtn" title="Sukai lagu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        <button class="icon-btn" id="addToPlBtn" title="Tambahkan ke playlist">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="player-right">
+      <button class="icon-btn" id="shuffleBtn" title="Acak">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      </button>
+      <button class="icon-btn" id="repeatBtn" title="Ulangi">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+      <div class="volume-wrap">
+        <button class="icon-btn" id="muteBtn" title="Bisukan">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.85" />
+      </div>
+      <button class="icon-btn speed-btn" id="audioQualityBtn" title="Kualitas Audio YT Music (LOW / STD / HIGH)">HIGH</button>
+      <button class="icon-btn speed-btn" id="crossfadeBtn" title="Crossfade Antar Lagu">CF</button>
+      <button class="icon-btn speed-btn" id="speedBtn" title="Kecepatan Putar">1×</button>
+      <button class="icon-btn" id="sleepTimerBtn" title="Sleep Timer">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn" id="miniplayerBtn" title="Miniplayer Mengambang (Pop-out)">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="11" width="8" height="7" rx="1" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="lyricsQuickBtn" title="Lirik (L)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="12" r="2"/></svg>
+      </button>
+      <button class="icon-btn" id="videoQuickBtn" title="Video Player (V)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="queueToggleBtn" title="Antrean (Q)">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+      <button class="icon-btn" id="shortcutsBtn" title="Pintasan Keyboard (?)">
+        <span style="font-size:0.86rem;font-weight:800;">?</span>
+      </button>
+      <button class="icon-btn" id="expandNpBtn" title="Layar Penuh Now Playing (F)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast & Modal -->
+  <div class="toast" id="toast"></div>
+  <div class="modal-backdrop hidden" id="playlistModal">
+    <div class="modal">
+      <h3 id="modalTitle">Tambahkan ke Playlist</h3>
+      <div id="modalList" class="modal-list"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeModalBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import from YouTube Music Profile / Playlist Modal -->
+  <div class="modal-backdrop hidden" id="importModal">
+    <div class="modal modal-wide">
+      <h3>Impor dari YouTube Music</h3>
+      <p class="muted" style="margin-top:4px;font-size:0.82rem;">
+        Tempel <strong>URL Profil</strong> (<code>music.youtube.com/channel/UC...</code>, <code>@handle</code>, atau ID channel) atau <strong>URL Playlist</strong> (<code>?list=...</code>). Playlist harus diset <strong>Publik</strong> atau <strong>Tidak Publik</strong>.
+      </p>
+      <div class="import-row">
+        <input id="importInput" type="text" placeholder="Contoh: @namachannel atau https://music.youtube.com/channel/UC..." />
+        <button class="btn-primary" id="importFetchBtn">Cari</button>
+      </div>
+      <div id="importProfileHeader" class="import-profile hidden"></div>
+      <div id="importResultList" class="modal-list import-list"></div>
+      <div class="modal-actions" style="gap:8px;">
+        <button class="btn-ghost" id="closeImportModalBtn">Tutup</button>
+        <button class="btn-primary hidden" id="importSelectedBtn">Impor Terpilih</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop hidden" id="shortcutsModal">
+    <div class="modal">
+      <h3>Pintasan Keyboard</h3>
+      <div class="shortcut-grid">
+        <div><kbd>Space</kbd> Putar / Jeda</div>
+        <div><kbd>N</kbd> / <kbd>Shift+→</kbd> Lagu Berikutnya</div>
+        <div><kbd>P</kbd> / <kbd>Shift+←</kbd> Lagu Sebelumnya</div>
+        <div><kbd>M</kbd> Bisukan / Nyalakan Suara</div>
+        <div><kbd>L</kbd> Buka Panel Lirik</div>
+        <div><kbd>V</kbd> Buka Panel Video</div>
+        <div><kbd>Q</kbd> Buka Panel Antrean</div>
+        <div><kbd>/</kbd> Fokus Pencarian</div>
+        <div><kbd>?</kbd> Tampilkan Bantuan Ini</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeShortcutsBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modern Fullscreen Now Playing View (YTM + Apple Music Style) -->
+  <div class="np-overlay hidden" id="nowPlayingOverlay" aria-label="Now Playing">
+    <div class="np-ambient" id="npAmbient"></div>
+    <div class="np-scrim"></div>
+
+    <div class="np-topbar">
+      <div class="np-mode-switch" id="npModeSwitch">
+        <button class="np-mode-btn active" data-npmode="song">Lagu</button>
+        <button class="np-mode-btn" data-npmode="video">Video</button>
+      </div>
+      <button class="np-close-btn" id="closeNpBtn" title="Tutup (Esc / F)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+
+    <div class="np-body">
+      <!-- Left Stage: Giant Artwork / Video -->
+      <div class="np-stage">
+        <div class="np-art-frame" id="npArtFrame">
+          <img id="npCoverImg" referrerpolicy="no-referrer" alt="" />
+          <div class="np-art-fallback" id="npArtFallback">♪</div>
+        </div>
+        <div class="np-video-slot hidden" id="npVideoSlot"></div>
+
+        <div class="np-meta">
+          <h1 id="npTitle">Pilih lagu untuk diputar</h1>
+          <div class="np-sub">
+            <span class="artist-link" id="npArtist">ValMusic</span>
+            <span id="npAlbum"></span>
+          </div>
+          <div class="np-actions">
+            <button class="np-pill" id="npLikeBtn">♥ Sukai</button>
+            <button class="np-pill" id="npSaveBtn">＋ Simpan</button>
+            <button class="np-pill" id="npRadioBtn">◉ Radio</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Berikutnya / Lirik / Terkait -->
+      <div class="np-panel">
+        <div class="np-tabs" id="npTabs">
+          <button class="np-tab active" data-nptab="queue">BERIKUTNYA</button>
+          <button class="np-tab" data-nptab="lyrics">LIRIK</button>
+          <button class="np-tab" data-nptab="related">TERKAIT</button>
+        </div>
+
+        <div class="np-pane active" id="np-pane-queue">
+          <div class="np-pane-head">
+            <div>
+              <div class="muted" style="font-size:0.74rem;">Diputar dari</div>
+              <div style="font-weight:700;font-size:0.95rem;" id="npQueueSource">Radio ValMusic</div>
+            </div>
+            <button class="btn-primary" id="npSaveQueueBtn" style="padding:7px 14px;font-size:0.8rem;">＋ Simpan</button>
+          </div>
+          <div class="np-queue-list" id="npQueueList"></div>
+        </div>
+
+        <div class="np-pane" id="np-pane-lyrics">
+          <div class="np-pane-head">
+            <span class="muted" id="npLyricsLabel">Lirik Tersinkronisasi · Klik baris untuk lompat</span>
+            <button class="pill-outline hidden" id="npRomanizeBtn" style="height:28px;font-size:0.74rem;">Latin: ON</button>
+          </div>
+          <div class="np-lyrics-list" id="npLyricsList">
+            <div class="empty-state">Putar lagu untuk memuat lirik.</div>
+          </div>
+        </div>
+
+        <div class="np-pane" id="np-pane-related">
+          <div class="np-queue-list" id="npRelatedList">
+            <div class="empty-state">Putar lagu YouTube Music untuk melihat rekomendasi terkait.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotify / YouTube Music Style Right-Click Context Menu -->
+  <div class="ctx-menu hidden" id="ctxMenu" role="menu">
+    <div class="ctx-header" id="ctxHeader"></div>
+    <button class="ctx-item" data-ctx="play">▶ &nbsp;Putar sekarang</button>
+    <button class="ctx-item" data-ctx="playNext">⏭ &nbsp;Putar berikutnya</button>
+    <button class="ctx-item" data-ctx="addQueue">＋ &nbsp;Tambahkan ke antrean</button>
+    <button class="ctx-item" data-ctx="radio" id="ctxRadioBtn">◉ &nbsp;Mulai radio lagu ini</button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-ctx="fav" id="ctxFavBtn">♥ &nbsp;Sukai lagu</button>
+    <button class="ctx-item" data-ctx="playlist">♪ &nbsp;Tambahkan ke playlist…</button>
+    <button class="ctx-item" data-ctx="searchArtist" id="ctxArtistBtn">◉ &nbsp;Buka halaman artis</button>
+    <div class="ctx-sep" id="ctxYtmSep"></div>
+    <button class="ctx-item" data-ctx="copyLink" id="ctxCopyBtn">⧉ &nbsp;Salin link YouTube Music</button>
+    <button class="ctx-item" data-ctx="openYtm" id="ctxOpenBtn">↗ &nbsp;Buka di YouTube Music</button>
+  </div>
+
+  <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+  <script src="/app.js?v=11"></script>
+</body>
+</html>

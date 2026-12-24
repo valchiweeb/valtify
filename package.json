@@ -1,0 +1,19 @@
+{
+  "name": "valmusic",
+  "version": "1.0.0",
+  "description": "Free, ad-free, high-quality music streaming app inspired by YouTube Music with real-time OBS stream overlay.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "kuroshiro": "^1.2.1",
+    "kuroshiro-analyzer-kuromoji": "^1.1.0",
+    "pinyin-pro": "^3.29.5",
+    "wanakana": "^5.3.1",
+    "ytmusic-api": "^6.0.0"
+  }
+}
