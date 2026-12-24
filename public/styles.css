@@ -944,7 +944,7 @@ html, body {
   border-radius: 5px;
   background: rgba(0, 0, 0, 0.72);
   color: #34d399;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(4px);
 }
 
 /* Track Table */
@@ -1677,8 +1677,7 @@ html, body {
 
 /* Subtle Modal Glass Backdrop */
 .modal-backdrop {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.72);
 }
 .modal {
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
@@ -1711,7 +1710,7 @@ html, body {
   padding: 11px;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(4px);
   border: 1px solid rgba(255, 255, 255, 0.18);
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s;
 }
@@ -1921,12 +1920,11 @@ kbd {
 
 .np-ambient {
   position: absolute;
-  inset: -14%;
+  inset: -6%;
   background-size: cover;
   background-position: center;
-  filter: blur(56px) saturate(175%) brightness(0.42);
-  transform: scale(1.08);
-  transition: background-image 0.6s ease;
+  filter: blur(18px) brightness(0.36);
+  transition: background-image 0.5s ease;
   z-index: 0;
 }
 @keyframes npBreathe {
@@ -1953,9 +1951,8 @@ kbd {
   display: flex;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(20, 20, 24, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(18px);
 }
 .np-mode-btn {
   border: 0;
@@ -2082,8 +2079,7 @@ kbd {
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(12px);
+  background: rgba(24, 24, 28, 0.9);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 600;
@@ -2102,8 +2098,7 @@ kbd {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: rgba(10, 10, 14, 0.42);
-  backdrop-filter: blur(26px) saturate(140%);
+  background: rgba(12, 12, 16, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 20px;
   overflow: hidden;
@@ -2222,8 +2217,7 @@ kbd {
   max-width: 290px;
   padding: 6px;
   border-radius: 12px;
-  background: rgba(24, 24, 28, 0.96);
-  backdrop-filter: blur(22px) saturate(140%);
+  background: rgba(24, 24, 28, 0.97);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
   animation: ctxPop 0.12s cubic-bezier(0.22, 1, 0.36, 1);

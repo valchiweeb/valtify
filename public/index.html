@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
   <div class="ambient-glow" id="ambientGlow"></div>
@@ -126,6 +126,7 @@
               <button class="seg" data-stype="all">Semua</button>
             </div>
           </div>
+          <div id="searchPlaylistsSection" class="hidden" style="margin-bottom:24px;"></div>
           <div class="track-table" id="searchResults"></div>
         </section>
 
@@ -504,15 +505,15 @@
     </div>
   </div>
 
-  <!-- Import from YouTube Music Profile / Playlist Modal -->
+  <!-- Import from YouTube Music / Spotify Modal -->
   <div class="modal-backdrop hidden" id="importModal">
     <div class="modal modal-wide">
-      <h3>Impor dari YouTube Music</h3>
+      <h3>Impor Playlist (YT Music &amp; Spotify)</h3>
       <p class="muted" style="margin-top:4px;font-size:0.82rem;">
-        Tempel <strong>URL Profil</strong> (<code>music.youtube.com/channel/UC...</code>, <code>@handle</code>, atau ID channel) atau <strong>URL Playlist</strong> (<code>?list=...</code>). Playlist harus diset <strong>Publik</strong> atau <strong>Tidak Publik</strong>.
+        Tempel <strong>URL Playlist Spotify</strong> (<code>open.spotify.com/playlist/...</code>), <strong>URL Playlist YT Music</strong> (<code>?list=...</code>), atau <strong>URL/Handle Profil YT Music</strong> (<code>@handle</code> / <code>channel/UC...</code>). Playlist harus <strong>Publik</strong>.
       </p>
       <div class="import-row">
-        <input id="importInput" type="text" placeholder="Contoh: @namachannel atau https://music.youtube.com/channel/UC..." />
+        <input id="importInput" type="text" placeholder="Contoh: https://open.spotify.com/playlist/... atau ?list=..." />
         <button class="btn-primary" id="importFetchBtn">Cari</button>
       </div>
       <div id="importProfileHeader" class="import-profile hidden"></div>
@@ -638,6 +639,6 @@
   </div>
 
   <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=13"></script>
 </body>
 </html>

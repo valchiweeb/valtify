@@ -1851,10 +1851,10 @@
   const SUGG_ICON_SEARCH = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>`;
   const SUGG_ICON_TRASH = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>`;
 
-  function renderRichSuggestions({ history = [], suggestions = [], songs = [], artists = [] }) {
+  function renderRichSuggestions({ history = [], suggestions = [], songs = [], artists = [], playlists = [] }) {
     const box = $('#searchSuggestions');
     const wrap = document.querySelector('.search-wrap');
-    if (!history.length && !suggestions.length && !songs.length && !artists.length) {
+    if (!history.length && !suggestions.length && !songs.length && !artists.length && !playlists.length) {
       closeSuggestions();
       return;
     }
@@ -1875,12 +1875,13 @@
       </div>
     `).join('');
 
-    // Interleave songs & artist profiles like YouTube Music
+    // Interleave songs, artist profiles & community playlists like YouTube Music
     const entityItems = [];
-    const maxLen = Math.max(songs.length, artists.length);
+    const maxLen = Math.max(songs.length, artists.length, playlists.length);
     for (let i = 0; i < maxLen; i++) {
       if (songs[i]) entityItems.push({ kind: 'song', item: songs[i], idx: i });
       if (artists[i]) entityItems.push({ kind: 'artist', item: artists[i], idx: i });
+      if (playlists[i]) entityItems.push({ kind: 'playlist', item: playlists[i], idx: i });
     }
 
     const entitiesHtml = entityItems.map(({ kind, item, idx }) => {
@@ -1891,6 +1892,17 @@
             <div class="sugg-meta">
               <div class="sugg-title">${escapeHtml(item.name || 'Artist')}</div>
               <div class="sugg-sub">Artis</div>
+            </div>
+          </div>
+        `;
+      }
+      if (kind === 'playlist') {
+        return `
+          <div class="sugg-item sugg-entity" data-kind="playlist" data-pl-id="${escapeHtml(item.playlistId || '')}" role="option">
+            ${item.artwork ? `<img class="sugg-thumb" src="${escapeHtml(item.artwork)}" alt="" loading="lazy" />` : `<div class="sugg-thumb"></div>`}
+            <div class="sugg-meta">
+              <div class="sugg-title">${escapeHtml(item.name || 'Playlist')}</div>
+              <div class="sugg-sub">${escapeHtml(`Playlist · ${item.artist || 'YouTube Music'}`)}</div>
             </div>
           </div>
         `;
@@ -1922,6 +1934,11 @@
         if (kind === 'artist') {
           closeSuggestions();
           openArtistPage(row.dataset.artistId, row.dataset.artistName);
+          return;
+        }
+        if (kind === 'playlist') {
+          closeSuggestions();
+          openAndImportYtmPlaylist(row.dataset.plId, false);
           return;
         }
         if (kind === 'song') {
@@ -1960,13 +1977,54 @@
     switchView('search');
     $('#searchTitle').textContent = `Hasil untuk "${q}"`;
     $('#searchCount').textContent = 'Mencari...';
+    const plSection = $('#searchPlaylistsSection');
+    if (plSection) {
+      plSection.innerHTML = '';
+      plSection.classList.add('hidden');
+    }
     try {
       const url = `/api/ytm/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(state.searchType)}`;
       const res = await fetch(url);
       const data = await res.json();
       const tracks = data.tracks || [];
+      const playlists = data.playlists || [];
       state.lastSearchResults = tracks;
-      $('#searchCount').textContent = `${tracks.length} lagu ditemukan`;
+      $('#searchCount').textContent = playlists.length
+        ? `${tracks.length} lagu · ${playlists.length} playlist ditemukan`
+        : `${tracks.length} lagu ditemukan`;
+
+      if (plSection && playlists.length) {
+        plSection.innerHTML = `
+          <h2 style="font-size:1.15rem;margin-bottom:12px;">Playlist Rekomendasi</h2>
+          <div class="lib-playlist-grid">
+            ${playlists.slice(0, 6).map((p) => `
+              <div class="lib-playlist-card" data-play-pl="${escapeHtml(p.playlistId)}" style="cursor:pointer;">
+                <div class="lib-pl-cover">
+                  ${p.artwork ? `<img src="${escapeHtml(p.artwork)}" alt="" loading="lazy" />` : `<div class="lib-pl-fallback">♫</div>`}
+                </div>
+                <div class="lib-pl-name">${escapeHtml(p.name)}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <div class="lib-pl-sub" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.artist)}</div>
+                  <button type="button" class="pill-outline" data-save-pl="${escapeHtml(p.playlistId)}" style="padding:3px 9px;font-size:0.72rem;flex-shrink:0;" title="Impor ke Koleksi">+ Simpan</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        plSection.querySelectorAll('[data-play-pl]').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            const saveBtn = e.target.closest('[data-save-pl]');
+            if (saveBtn) {
+              e.stopPropagation();
+              openAndImportYtmPlaylist(saveBtn.dataset.savePl, true);
+              return;
+            }
+            openAndImportYtmPlaylist(card.dataset.playPl, false);
+          });
+        });
+        plSection.classList.remove('hidden');
+      }
+
       renderTrackTable($('#searchResults'), tracks, { emptyText: 'Tidak ada hasil yang cocok.' });
     } catch {
       $('#searchCount').textContent = 'Pencarian gagal';
@@ -1996,9 +2054,43 @@
         suggestions: (data.suggestions || []).slice(0, 3),
         songs: (data.songs || []).slice(0, 3),
         artists: (data.artists || []).slice(0, 2),
+        playlists: (data.playlists || []).slice(0, 2),
       });
     } catch {
       closeSuggestions();
+    }
+  }
+
+  async function openAndImportSpotifyPlaylist(input) {
+    showToast('Mengambil playlist Spotify & mencocokkan ke YT Music...');
+    try {
+      const res = await fetch(`/api/spotify/playlist?url=${encodeURIComponent(input)}`);
+      const data = await res.json();
+      if (!res.ok || !data.tracks?.length) {
+        showToast(data.error || 'Playlist Spotify kosong atau bersifat privat.');
+        return;
+      }
+      const plRes = await fetch('/api/playlists', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: data.name }),
+      });
+      const plData = await plRes.json();
+      const newPl = plData.playlist;
+      for (const track of data.tracks.slice(0, 100)) {
+        await fetch(`/api/playlists/${encodeURIComponent(newPl.id)}/tracks`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ track }),
+        });
+      }
+      await loadLibrary();
+      state.activePlaylistId = newPl.id;
+      switchView('playlist');
+      renderPlaylistView();
+      showToast(`Impor Spotify selesai: "${data.name}" (${data.tracks.length} lagu)`);
+    } catch {
+      showToast('Gagal mengimpor playlist Spotify.');
     }
   }
 
@@ -2061,7 +2153,15 @@
     profileEl.classList.add('hidden');
     importBtn.classList.add('hidden');
 
-    // If user pasted a direct playlist URL (?list=...)
+    // If user pasted a public Spotify playlist URL/URI
+    const isSpotifyPlaylist = /open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/|spotify:playlist:/i.test(raw);
+    if (isSpotifyPlaylist) {
+      closeImportModal();
+      await openAndImportSpotifyPlaylist(raw);
+      return;
+    }
+
+    // If user pasted a direct YT Music playlist URL (?list=...)
     const isPlaylistUrl = /[?&]list=/.test(raw) || /^(PL|OLAK|RDCLAK)[A-Za-z0-9_-]{8,}$/.test(raw);
     if (isPlaylistUrl) {
       closeImportModal();

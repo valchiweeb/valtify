@@ -1309,45 +1309,65 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/ytm/search' && req.method === 'GET') {
       const query = (parsedUrl.searchParams.get('q') || '').trim();
       const type = parsedUrl.searchParams.get('type') || 'songs';
-      if (!query) return sendJson(res, 200, { tracks: [] });
+      if (!query) return sendJson(res, 200, { tracks: [], playlists: [] });
 
       const cacheKey = `ytm:search:${type}:${query.toLowerCase()}`;
       const cached = getCached(cacheKey);
       if (cached) return sendJson(res, 200, cached);
 
       const ytm = await getYTMusic();
-      let items = [];
-      if (type === 'videos') {
-        items = await ytm.searchVideos(query);
-      } else if (type === 'all') {
-        const [songs, videos] = await Promise.all([
-          ytm.searchSongs(query),
-          ytm.searchVideos(query),
-        ]);
-        items = [...(songs || []).slice(0, 15), ...(videos || []).slice(0, 10)];
-      } else {
-        items = await ytm.searchSongs(query);
-      }
+      const trackPromise = (async () => {
+        if (type === 'videos') return ytm.searchVideos(query);
+        if (type === 'all') {
+          const [songs, videos] = await Promise.all([
+            ytm.searchSongs(query),
+            ytm.searchVideos(query),
+          ]);
+          return [...(songs || []).slice(0, 15), ...(videos || []).slice(0, 10)];
+        }
+        return ytm.searchSongs(query);
+      })();
 
-      const tracks = (items || []).map(normalizeYtmTrack).filter(Boolean);
-      const payload = { tracks };
+      const [trackRes, plRes] = await Promise.allSettled([
+        trackPromise,
+        ytm.searchPlaylists(query),
+      ]);
+
+      const tracks = trackRes.status === 'fulfilled'
+        ? (trackRes.value || []).map(normalizeYtmTrack).filter(Boolean)
+        : [];
+      const playlists = plRes.status === 'fulfilled'
+        ? (plRes.value || [])
+            .filter((p) => p?.playlistId)
+            .slice(0, 10)
+            .map((p) => ({
+              playlistId: p.playlistId,
+              name: p.name || 'Playlist',
+              artist: p.artist?.name || 'YouTube Music',
+              artwork: pickBestThumb(p.thumbnails),
+              source: 'ytm-playlist',
+            }))
+        : [];
+
+      const payload = { tracks, playlists };
       setCached(cacheKey, payload, 120_000);
       return sendJson(res, 200, payload);
     }
 
     if (pathname === '/api/ytm/suggestions' && req.method === 'GET') {
       const query = (parsedUrl.searchParams.get('q') || '').trim();
-      if (!query) return sendJson(res, 200, { suggestions: [], songs: [], artists: [] });
+      if (!query) return sendJson(res, 200, { suggestions: [], songs: [], artists: [], playlists: [] });
 
       const cacheKey = `ytm:sugg:${query.toLowerCase()}`;
       const cached = getCached(cacheKey);
       if (cached) return sendJson(res, 200, cached);
 
       const ytm = await getYTMusic();
-      const [suggRes, songRes, artistRes] = await Promise.allSettled([
+      const [suggRes, songRes, artistRes, plRes] = await Promise.allSettled([
         ytm.getSearchSuggestions(query),
         ytm.searchSongs(query),
         ytm.searchArtists(query),
+        ytm.searchPlaylists(query),
       ]);
 
       const suggestions = suggRes.status === 'fulfilled'
@@ -1367,8 +1387,20 @@ const server = http.createServer(async (req, res) => {
               type: 'ARTIST',
             }))
         : [];
+      const playlists = plRes.status === 'fulfilled'
+        ? (plRes.value || [])
+            .filter((p) => p?.playlistId)
+            .slice(0, 2)
+            .map((p) => ({
+              playlistId: p.playlistId,
+              name: p.name || 'Playlist',
+              artist: p.artist?.name || 'YouTube Music',
+              artwork: pickBestThumb(p.thumbnails),
+              source: 'ytm-playlist',
+            }))
+        : [];
 
-      const payload = { suggestions, songs, artists };
+      const payload = { suggestions, songs, artists, playlists };
       setCached(cacheKey, payload, 60_000);
       return sendJson(res, 200, payload);
     }
@@ -1541,6 +1573,72 @@ const server = http.createServer(async (req, res) => {
         playlistId,
         name: info?.name || `YT Music Playlist (${playlistId.slice(0, 6)})`,
         artist: info?.artist?.name || 'YouTube Music',
+        tracks,
+      });
+    }
+
+    if (pathname === '/api/spotify/playlist' && req.method === 'GET') {
+      const raw = String(parsedUrl.searchParams.get('url') || '').trim();
+      const spMatch =
+        raw.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/([A-Za-z0-9]+)/i) ||
+        raw.match(/spotify:playlist:([A-Za-z0-9]+)/i) ||
+        raw.match(/^([A-Za-z0-9]{22})$/);
+      const playlistId = spMatch ? spMatch[1] : '';
+      if (!playlistId) {
+        return sendJson(res, 400, { error: 'URL/ID playlist Spotify tidak valid' });
+      }
+
+      const embedRes = await fetch(`https://open.spotify.com/embed/playlist/${encodeURIComponent(playlistId)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!embedRes.ok) {
+        return sendJson(res, embedRes.status === 404 ? 404 : 502, {
+          error: 'Playlist Spotify tidak ditemukan atau bersifat privat.',
+        });
+      }
+      const html = await embedRes.text();
+      const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+      if (!m) {
+        return sendJson(res, 502, { error: 'Gagal membaca data playlist Spotify.' });
+      }
+      const data = JSON.parse(m[1]);
+      const entity = data?.props?.pageProps?.state?.data?.entity;
+      const rawTracks = Array.isArray(entity?.trackList) ? entity.trackList : [];
+      if (!rawTracks.length) {
+        return sendJson(res, 404, { error: 'Playlist Spotify kosong atau privat.' });
+      }
+
+      const ytm = await getYTMusic();
+      const limited = rawTracks.slice(0, 60);
+      const tracks = [];
+      const seenIds = new Set();
+      const batchSize = 6;
+
+      for (let i = 0; i < limited.length; i += batchSize) {
+        const batch = limited.slice(i, i + batchSize);
+        const settled = await Promise.allSettled(
+          batch.map((t) => {
+            const title = String(t?.title || '').trim();
+            const artist = String(t?.subtitle || '').replace(/\u00a0/g, ' ').trim();
+            return title ? ytm.searchSongs(`${title} ${artist}`.trim()) : Promise.resolve([]);
+          })
+        );
+        for (const r of settled) {
+          if (r.status !== 'fulfilled' || !Array.isArray(r.value) || !r.value.length) continue;
+          const norm = normalizeYtmTrack(r.value[0]);
+          if (norm?.videoId && !seenIds.has(norm.videoId)) {
+            seenIds.add(norm.videoId);
+            tracks.push(norm);
+          }
+        }
+      }
+
+      return sendJson(res, 200, {
+        playlistId,
+        name: entity?.name || `Spotify Playlist (${playlistId.slice(0, 6)})`,
+        artist: 'Spotify',
+        totalSpotify: rawTracks.length,
         tracks,
       });
     }
