@@ -12,9 +12,21 @@
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Rust](https://img.shields.io/badge/Rust-tao%20%2B%20wry-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
-[Download v0.2.0](https://github.com/valchiweeb/valtify/releases/tag/v0.2.0) · [Features](#-features) · [Quick Start](#-quick-start) · [Discord RPC](#-discord-rich-presence) · [OBS Overlay](#-obs-overlay) · [Roadmap](#-roadmap)
+[Download v0.2.0](https://github.com/valchiweeb/valtify/releases/tag/v0.2.0) · [Screenshots](#-screenshots) · [Features](#-features) · [Quick Start](#-quick-start) · [Discord RPC](#-discord-rich-presence) · [OBS Overlay](#-obs-overlay)
 
 </div>
+
+---
+
+## 📸 Screenshots
+
+| Beranda (Personalized Mix & Snow Effect) |
+| :---: |
+| ![ValMusic Home](docs/screenshots/home.png) |
+
+| Koleksi (Playlist Grid & Backup/Restore) | OBS Overlay & Discord Rich Presence |
+| :---: | :---: |
+| ![ValMusic Library](docs/screenshots/library-playlists.png) | ![ValMusic OBS & Discord RPC](docs/screenshots/obs-discord.png) |
 
 ---
 
