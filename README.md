@@ -7,7 +7,7 @@
 **Ad-free, high-quality music streaming desktop app powered by YouTube Music, `yt-dlp`, Rust WebView2 / Electron, OBS Overlay, and Discord Rich Presence.**
 
 [![License](https://img.shields.io/badge/License-MIT-white?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%26%20Web-0078D6?style=for-the-badge)](#-quick-start)
+[![Platform](docs/badges/platform.svg)](#-quick-start)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Rust](https://img.shields.io/badge/Rust-tao%20%2B%20wry-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 

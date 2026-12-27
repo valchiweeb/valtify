@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="194" height="28" role="img" aria-label="PLATFORM: WINDOWS &amp; WEB">
+  <title>PLATFORM: WINDOWS &amp; WEB</title>
+  <g shape-rendering="crispEdges">
+    <rect width="84" height="28" fill="#555"/>
+    <rect x="84" width="110" height="28" fill="#0078D6"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="100">
+    <text transform="scale(.1)" x="420" y="175" textLength="640" fill="#fff">PLATFORM</text>
+    <text transform="scale(.1)" x="1390" y="175" textLength="900" fill="#fff" font-weight="bold">WINDOWS &amp; WEB</text>
+  </g>
+</svg>
