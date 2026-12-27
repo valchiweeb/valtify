@@ -1940,12 +1940,13 @@ kbd {
 
 .np-topbar {
   position: relative;
-  z-index: 3;
+  z-index: 10;
   flex-shrink: 0;
+  min-height: 62px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 18px 28px 6px;
+  justify-content: flex-end;
+  padding: 12px 24px 8px;
 }
 .np-mode-switch {
   display: flex;
@@ -1970,9 +1971,8 @@ kbd {
   color: #09090b;
 }
 .np-close-btn {
-  position: absolute;
-  right: 24px;
-  top: 16px;
+  position: relative;
+  z-index: 11;
   width: 40px;
   height: 40px;
   border-radius: 50%;

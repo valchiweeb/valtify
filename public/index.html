@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
 </head>
 <body>
   <div class="ambient-glow" id="ambientGlow"></div>
@@ -372,13 +372,12 @@
       </main>
     </div>
 
-    <!-- Right Drawer (Antrean / Lirik / Video) -->
+    <!-- Right Drawer (Antrean / Lirik) -->
     <aside class="queue-drawer" id="queueDrawer">
       <div class="queue-head">
         <div class="drawer-tabs">
           <button class="d-tab active" data-dtab="queue">Antrean</button>
           <button class="d-tab" data-dtab="lyrics">Lirik</button>
-          <button class="d-tab" data-dtab="video">Video</button>
         </div>
         <button class="icon-btn" id="closeQueueBtn" title="Tutup">×</button>
       </div>
@@ -402,14 +401,6 @@
         <div class="lyrics-box" id="lyricsBox">
           <div class="empty-state">Putar lagu untuk memuat lirik tersinkronisasi.</div>
         </div>
-      </div>
-      <div class="drawer-pane" id="pane-video">
-        <div class="yt-video-container" id="ytVideoContainer">
-          <div id="ytPlayerMount"></div>
-        </div>
-        <p class="yt-note">
-          Playback YouTube Music memakai <strong>YouTube IFrame Player resmi</strong>. Tanpa iklan resmi membutuhkan akun YouTube Premium. Gunakan tab <strong>Musik Lokal</strong> untuk audio lossless offline.
-        </p>
       </div>
     </aside>
   </div>
@@ -478,9 +469,6 @@
       </button>
       <button class="icon-btn" id="lyricsQuickBtn" title="Lirik (L)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="12" r="2"/></svg>
-      </button>
-      <button class="icon-btn" id="videoQuickBtn" title="Video Player (V)">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
       </button>
       <button class="icon-btn" id="queueToggleBtn" title="Antrean (Q)">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -574,24 +562,19 @@
     <div class="np-ambient" id="npAmbient"></div>
     <div class="np-scrim"></div>
 
-    <div class="np-topbar">
-      <div class="np-mode-switch" id="npModeSwitch">
-        <button class="np-mode-btn active" data-npmode="song">Lagu</button>
-        <button class="np-mode-btn" data-npmode="video">Video</button>
-      </div>
+    <div class="np-topbar" style="justify-content:flex-end;">
       <button class="np-close-btn" id="closeNpBtn" title="Tutup (Esc / F)">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
     </div>
 
     <div class="np-body">
-      <!-- Left Stage: Giant Artwork / Video -->
+      <!-- Left Stage: Giant Artwork -->
       <div class="np-stage">
         <div class="np-art-frame" id="npArtFrame">
           <img id="npCoverImg" referrerpolicy="no-referrer" alt="" />
           <div class="np-art-fallback" id="npArtFallback">♪</div>
         </div>
-        <div class="np-video-slot hidden" id="npVideoSlot"></div>
 
         <div class="np-meta">
           <h1 id="npTitle">Pilih lagu untuk diputar</h1>
@@ -662,6 +645,6 @@
   </div>
 
   <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
-  <script src="/app.js?v=15"></script>
+  <script src="/app.js?v=16"></script>
 </body>
 </html>

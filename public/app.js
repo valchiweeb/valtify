@@ -720,32 +720,7 @@
   }
 
   function closeNowPlaying() {
-    // Return YouTube video container back to drawer if moved
-    if (npMode === 'video') setNpMode('song');
     $('#nowPlayingOverlay')?.classList.add('hidden');
-  }
-
-  function setNpMode(mode) {
-    npMode = mode;
-    document.querySelectorAll('#npModeSwitch .np-mode-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.npmode === mode);
-    });
-    const artFrame = $('#npArtFrame');
-    const videoSlot = $('#npVideoSlot');
-    const ytBox = $('#ytVideoContainer');
-    const paneVideo = $('#pane-video');
-
-    if (mode === 'video' && state.currentTrack?.source === 'ytm') {
-      artFrame.classList.add('hidden');
-      videoSlot.classList.remove('hidden');
-      if (ytBox && ytBox.parentElement !== videoSlot) videoSlot.appendChild(ytBox);
-    } else {
-      artFrame.classList.remove('hidden');
-      videoSlot.classList.add('hidden');
-      if (ytBox && paneVideo && ytBox.parentElement !== paneVideo) {
-        paneVideo.insertBefore(ytBox, paneVideo.firstChild);
-      }
-    }
   }
 
   function renderNowPlayingOverlay() {
@@ -2994,9 +2969,7 @@
     $('#expandNpBtn')?.addEventListener('click', openNowPlaying);
     $('#nowThumb')?.addEventListener('click', openNowPlaying);
     $('#closeNpBtn')?.addEventListener('click', closeNowPlaying);
-    document.querySelectorAll('#npModeSwitch .np-mode-btn').forEach((b) => {
-      b.addEventListener('click', () => setNpMode(b.dataset.npmode));
-    });
+    // Now Playing overlay (song mode only)
     document.querySelectorAll('#npTabs .np-tab').forEach((b) => {
       b.addEventListener('click', () => {
         document.querySelectorAll('#npTabs .np-tab').forEach((x) => x.classList.toggle('active', x === b));
@@ -3283,7 +3256,6 @@
 
     // Quick drawer & shortcuts buttons
     $('#lyricsQuickBtn')?.addEventListener('click', () => switchDrawerTab('lyrics'));
-    $('#videoQuickBtn')?.addEventListener('click', () => switchDrawerTab('video'));
     $('#queueToggleBtn').addEventListener('click', () => $('#queueDrawer').classList.toggle('open'));
     $('#closeQueueBtn').addEventListener('click', () => $('#queueDrawer').classList.remove('open'));
     $('#shortcutsBtn')?.addEventListener('click', () => $('#shortcutsModal').classList.remove('hidden'));
@@ -3343,7 +3315,6 @@
       else if (e.key === 'p' || e.key === 'P' || (e.shiftKey && e.key === 'ArrowLeft')) { playPrev(); }
       else if (e.key === 'm' || e.key === 'M') { $('#muteBtn').click(); }
       else if (e.key === 'l' || e.key === 'L') { switchDrawerTab('lyrics'); }
-      else if (e.key === 'v' || e.key === 'V') { switchDrawerTab('video'); }
       else if (e.key === 'q' || e.key === 'Q') { switchDrawerTab('queue'); }
       else if (e.key === '/') { e.preventDefault(); $('#searchInput').focus(); }
       else if (e.key === '?') { $('#shortcutsModal').classList.toggle('hidden'); }
