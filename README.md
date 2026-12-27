@@ -6,13 +6,12 @@
 
 **Ad-free, high-quality music streaming desktop app powered by YouTube Music, `yt-dlp`, Rust WebView2, OBS Overlay, and Discord Rich Presence.**
 
-[![Release](https://img.shields.io/github/v/release/valchiweeb/valtify?style=for-the-badge&color=ff0033)](https://github.com/valchiweeb/valtify/releases/latest)
 [![License](https://img.shields.io/badge/License-MIT-white?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-0078D6?style=for-the-badge)](https://github.com/valchiweeb/valtify/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Web-0078D6?style=for-the-badge)](#-quick-start)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Rust](https://img.shields.io/badge/Rust-tao%20%2B%20wry-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 
-[Download v0.2.0](https://github.com/valchiweeb/valtify/releases/tag/v0.2.0) · [Screenshots](#-screenshots) · [Features](#-features) · [Quick Start](#-quick-start) · [Discord RPC](#-discord-rich-presence) · [OBS Overlay](#-obs-overlay)
+[Screenshots](#-screenshots) · [Features](#-features) · [Quick Start](#-quick-start) · [Discord RPC](#-discord-rich-presence) · [OBS Overlay](#-obs-overlay)
 
 </div>
 
@@ -47,14 +46,10 @@
 
 ---
 
-## 📦 Downloads (v0.2.0)
+## 📦 Build Sendiri (No Pre-Built Binaries)
 
-Grab pre-built binaries from the [**Releases page**](https://github.com/valchiweeb/valtify/releases/tag/v0.2.0):
-
-| Artifact | Platform | Notes |
-| --- | --- | --- |
-| `ValMusic.exe` | Windows 10/11 (x64) | Rust WebView2 wrapper (requires Node.js ≥18 & `yt-dlp` on PATH) |
-| `ValMusic-Android-v0.2.0.apk` | Android 7.0+ | Standalone mobile APK (Media3 ExoPlayer, no OBS/Discord RPC) |
+> Repository ini tidak menyediakan file build (`.exe` / `.apk`) di halaman Releases.  
+> Jika ingin menggunakan versi desktop atau menjalankannya secara lokal, silakan **clone dan build sendiri dari source code** mengikuti panduan di bawah ini.
 
 ---
 
