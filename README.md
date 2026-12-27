@@ -4,12 +4,14 @@
 
 # ValMusic (Valtify)
 
-**Ad-free, high-quality music streaming desktop app powered by YouTube Music, `yt-dlp`, Rust WebView2, OBS Overlay, and Discord Rich Presence.**
+**Ad-free, high-quality music streaming desktop app powered by YouTube Music, `yt-dlp`, Rust WebView2 / Electron, OBS Overlay, and Discord Rich Presence.**
 
 [![License](https://img.shields.io/badge/License-MIT-white?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Web-0078D6?style=for-the-badge)](#-quick-start)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%26%20Web-0078D6?style=for-the-badge)](#-quick-start)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Rust](https://img.shields.io/badge/Rust-tao%20%2B%20wry-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+
+**English** · [Bahasa Indonesia](README.id.md)
 
 [Screenshots](#-screenshots) · [Features](#-features) · [Quick Start](#-quick-start) · [Discord RPC](#-discord-rich-presence) · [OBS Overlay](#-obs-overlay)
 
@@ -19,11 +21,11 @@
 
 ## 📸 Screenshots
 
-| Beranda (Personalized Mix & Snow Effect) |
+| Home (Personalized Mix & Snow Effect) |
 | :---: |
 | ![ValMusic Home](docs/screenshots/home.png) |
 
-| Koleksi (Playlist Grid & Backup/Restore) | OBS Overlay & Discord Rich Presence |
+| Library (Playlist Grid & Backup/Restore) | OBS Overlay & Discord Rich Presence |
 | :---: | :---: |
 | ![ValMusic Library](docs/screenshots/library-playlists.png) | ![ValMusic OBS & Discord RPC](docs/screenshots/obs-discord.png) |
 
@@ -31,37 +33,40 @@
 
 ## ✨ Features
 
-- **Direct Audio Streaming via `yt-dlp`** — Streams ad-free audio directly through HTML5 `<audio>` with HTTP `Range` support (smooth seeking), URL caching, and automatic fallback.
-- **Seamless Audio Quality Switcher** — Switch between `HIGH`, `STD`, and `LOW` on the fly with **dual-deck crossfade** (no restarts, no gaps).
+- **Direct Audio Streaming via `yt-dlp`** — Streams ad-free audio through HTML5 `<audio>` with HTTP `Range` support (smooth seeking), URL caching, and automatic fallback.
+- **Direct Audio Mode (PC EQ Friendly)** — Bypasses `AudioContext` processing by default so audio matches downloaded quality and respects your Windows/Realtek/Dolby/Equalizer APO EQ.
+- **Seamless Audio Quality Switcher** — Switch between `HIGH`, `STD`, and `LOW` on the fly with dual-deck crossfade (no restarts, no gaps).
 - **Spotify-Style Equal-Power Crossfade** — Smooth `sin`/`cos` curve crossfade between tracks (`Off`, `3s`, `6s`, `9s`, `12s`) with smart preloading.
-- **Balanced Personalized Mix** — Multi-seed round-robin recommendations weighted by `playCount` frequency and favorites, so playing a single track from another genre nudges your mix instead of hijacking it.
-- **Rich YouTube Music Search** — Instant dropdown with search history, query suggestions, songs with album art, and **artist profiles** with circular avatars.
-- **Library & Playlists** — Favorites, history, custom playlists, playlist grid tab inside **Koleksi**, backup & restore JSON, plus YouTube Music playlist import.
-- **Real-Time Synced Lyrics** — Automatic lyrics with CJK romanization support (`kuroshiro` / `pinyin-pro` / `wanakana`), adjustable lyric offset, and dedicated OBS lyrics overlay.
-- **OBS Stream Overlay** — Live Server-Sent Events (SSE) overlay with real-time Web Audio equalizer bars at `/overlay` and `/lyrics`.
-- **Customizable Discord Rich Presence** — Zero-dependency native Windows IPC client (`\\.\pipe\discord-ipc-*`) with customizable status header (`Listening to <Artist>` / `<Title>` / `ValMusic`), cover art, timestamps, and button label.
-- **Lightweight Rust Desktop Wrapper** — Thin `tao` + `wry` WebView2 shell (`ValMusic.exe`, ~562 KB) with low-RAM Chromium flags and embedded multi-size icon.
+- **Chunked Fast Downloads** — Download single tracks, community playlists, personal playlists, or original albums (`.m4a`, quality picker `HIGH`/`STD`/`LOW`) using 2 MB bounded `Range` chunks with 3× per-chunk retry.
+- **Spotify & YT Music Playlist Import** — Paste any public Spotify (`open.spotify.com/playlist/...`) or YouTube Music playlist/profile URL to import and auto-match playable tracks.
+- **Rich YouTube Music Search** — Instant dropdown with search history, query suggestions, songs with album art, circular artist profiles, and community playlist recommendations (`+ Simpan` / `↓` download).
+- **Balanced Personalized Mix** — Multi-seed round-robin recommendations weighted by `playCount` frequency and favorites.
+- **Library & Playlists** — Favorites, history, custom playlists, playlist grid tab inside **Koleksi**, and JSON backup/restore.
+- **Real-Time Synced Lyrics** — Automatic lyrics with CJK romanization (`kuroshiro` / `pinyin-pro` / `wanakana`), offset controls, and dedicated OBS lyrics overlay.
+- **OBS Stream Overlay** — Live Server-Sent Events (SSE) overlays at `/overlay` and `/lyrics`.
+- **Customizable Discord Rich Presence** — Zero-dependency Windows IPC client (`\\.\pipe\discord-ipc-*`) with customizable status header (`Listening to <Artist>` / `<Title>` / `ValMusic`), cover art, timestamps, and button label. Works automatically in Web, Rust WebView2, and Electron modes.
+- **Flexible Runtimes** — Run via browser (`start.bat`), lightweight Rust WebView2 wrapper (`src-rust/`), or stripped Electron shell (`start-electron.bat`).
 - **Local Music Support** — Drop `.mp3`, `.m4a`, `.wav`, `.flac`, or `.ogg` files into `music/` for instant offline playback.
 - **Seasonal Snow Effect** — Lightweight 30 fps canvas snow effect (auto-enabled in December, toggleable anytime).
 
 ---
 
-## 📦 Build Sendiri (No Pre-Built Binaries)
+## 📦 Build From Source (No Pre-Built Binaries)
 
-> Repository ini tidak menyediakan file build (`.exe` / `.apk`) di halaman Releases.  
-> Jika ingin menggunakan versi desktop atau menjalankannya secara lokal, silakan **clone dan build sendiri dari source code** mengikuti panduan di bawah ini.
+> This repository does **not** distribute pre-built binaries (`.exe` / `.apk`) on the Releases page.  
+> If you want a build, please **clone and build it yourself from source** using the instructions below.
 
 ---
 
 ## 🚀 Quick Start
 
-### Prerequisites (Desktop)
+### Prerequisites
 
 - [Node.js](https://nodejs.org/) **>= 18.0.0**
 - [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) available in your `PATH` (or set `YTDLP_PATH` env var)
-- **WebView2 Runtime** (pre-installed on Windows 11)
+- **WebView2 Runtime** (pre-installed on Windows 11) — only needed if building the Rust wrapper
 
-### Run from Source
+### Run Web Version
 
 ```bash
 git clone https://github.com/valchiweeb/valtify.git
@@ -70,9 +75,17 @@ npm install
 npm start
 ```
 
-Then open **`http://localhost:3456`** in your browser — or run **`ValMusic.exe`** to launch the desktop window.
+Open **`http://localhost:3456`** in your browser (or double-click `start.bat`).
 
-### Build the Rust Wrapper
+### Run Lean Electron Shell
+
+```bash
+npm run electron
+```
+
+(Or double-click `start-electron.bat`.)
+
+### Build the Rust WebView2 Wrapper
 
 ```bash
 cd src-rust
@@ -85,7 +98,7 @@ Output binary: `src-rust/target/release/valmusic.exe`.
 
 ## 🎮 Discord Rich Presence
 
-ValMusic includes a **zero-dependency** Discord IPC client in `discord-rpc.js`.
+ValMusic includes a **zero-dependency** Discord IPC client in `discord-rpc.js` that runs inside `server.js` (so it works for Web, Rust WebView2, and Electron alike).
 
 1. Create an application at the [Discord Developer Portal](https://discord.com/developers/applications) (e.g., named `ValMusic`).
 2. Copy `data/discord.example.json` to `data/discord.json`.
@@ -102,7 +115,7 @@ ValMusic includes a **zero-dependency** Discord IPC client in `discord-rpc.js`.
 }
 ```
 
-You can also customize every option live inside the app under the **OBS Overlay → Discord Rich Presence** panel.
+You can also customize every option live under **OBS Overlay → Discord Rich Presence**.
 
 | `statusDisplayType` | Discord Header |
 | --- | --- |
@@ -119,30 +132,22 @@ Add a **Browser Source** in OBS Studio pointing to:
 - **Now Playing Overlay:** `http://localhost:3456/overlay`
 - **Synced Lyrics Overlay:** `http://localhost:3456/lyrics`
 
-Customize themes, alignment, fonts, opacity, and equalizer visibility directly from the **OBS Overlay** tab in ValMusic.
-
 ---
 
 ## 🗂 Project Structure
 
 ```text
 valtify/
-├── server.js              # HTTP API, yt-dlp audio proxy, lyrics, personalized mix, SSE
+├── server.js              # HTTP API, yt-dlp proxy, chunked downloads, Spotify import, SSE
 ├── discord-rpc.js         # Zero-dependency Discord Local IPC client
+├── electron/
+│   └── main.js            # Stripped Electron shell (embedded server.js)
 ├── public/                # Frontend (HTML, CSS, JS, overlays)
-│   ├── index.html
-│   ├── app.js
-│   ├── styles.css
-│   ├── overlay.{html,js,css}
-│   └── lyrics.{html,js,css}
 ├── src-rust/              # Lightweight tao + wry WebView2 desktop wrapper
-│   ├── src/main.rs
-│   ├── build.rs
-│   ├── icon.ico
-│   └── icon.png
 ├── data/
 │   └── discord.example.json
-└── start.bat
+├── start.bat
+└── start-electron.bat
 ```
 
 ---
