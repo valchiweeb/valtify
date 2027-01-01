@@ -33,7 +33,7 @@
 
 ## ✨ Features
 
-- **Direct Audio Streaming via `yt-dlp`** — Streams ad-free audio through HTML5 `<audio>` with HTTP `Range` support (smooth seeking), URL caching, and automatic fallback.
+- **Direct Audio Streaming via `yt-dlp`** — Streams ad-free audio through HTML5 `<audio>` with HTTP `Range` support (smooth seeking), URL caching, smart optional `cookies.txt` fallback (auto-detects `data/cookies.txt` + startup status log), and automatic quality fallback.
 - **Direct Audio Mode (PC EQ Friendly)** — Bypasses `AudioContext` processing by default so audio matches downloaded quality and respects your Windows/Realtek/Dolby/Equalizer APO EQ.
 - **Seamless Audio Quality Switcher** — Switch between `HIGH`, `STD`, and `LOW` on the fly with dual-deck crossfade (no restarts, no gaps).
 - **Spotify-Style Equal-Power Crossfade** — Smooth `sin`/`cos` curve crossfade between tracks (`Off`, `3s`, `6s`, `9s`, `12s`) with smart preloading.
@@ -159,6 +159,7 @@ valtify/
 | `PORT` | `3456` | Local server port |
 | `HOST` | `0.0.0.0` | Server bind address |
 | `YTDLP_PATH` | `yt-dlp` | Path to the `yt-dlp` executable |
+| `YTDLP_COOKIES` | `data/cookies.txt` | Optional Netscape `cookies.txt` path used as fallback when YouTube asks for sign-in |
 | `DISCORD_CLIENT_ID` | — | Overrides `data/discord.json` `clientId` |
 
 ---

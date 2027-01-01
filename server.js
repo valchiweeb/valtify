@@ -629,6 +629,7 @@ function streamLocalFile(req, res, encodedRel) {
 
 // ---- yt-dlp direct audio streaming ----
 const YTDLP_BIN = process.env.YTDLP_PATH || 'yt-dlp';
+const YTDLP_COOKIES = (process.env.YTDLP_COOKIES || '').trim() || path.join(DATA_DIR, 'cookies.txt');
 const YTM_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 const YTM_QUALITY_FORMATS = {
   low: 'bestaudio[abr<=70][ext=m4a]/bestaudio[abr<=70]/worstaudio',
@@ -697,49 +698,70 @@ function extractYtmAudioInfo(videoId, quality = 'high', forceRefresh = false) {
     return ytmStreamInFlight.get(cacheKey);
   }
 
-  const job = new Promise((resolve, reject) => {
-    const args = [
-      '-f', YTM_QUALITY_FORMATS[q],
-      '--no-playlist',
-      '--no-warnings',
-      '-j',
-      '--',
-      `https://music.youtube.com/watch?v=${videoId}`,
-    ];
-    execFile(
-      YTDLP_BIN,
-      args,
-      { timeout: 30_000, maxBuffer: 5 * 1024 * 1024, windowsHide: true },
-      (err, stdout, stderr) => {
-        if (err) {
-          const detail = String(stderr || err.message || '').trim().split('\n').pop();
-          return reject(new Error(detail || 'yt-dlp failed'));
-        }
-        try {
-          const line = String(stdout || '').trim().split('\n').find(Boolean);
-          const data = JSON.parse(line);
-          if (!data?.url) return reject(new Error('No audio stream URL returned'));
-          const info = {
-            url: data.url,
-            mime: getYtmMime(data.ext, data.mime_type),
-            abr: Number(data.abr) || 0,
-            quality: q,
-            headers: data.http_headers && typeof data.http_headers === 'object' ? data.http_headers : {},
-            expiresAt: parseUrlExpiryMs(data.url),
-          };
-          ytmStreamCache.set(cacheKey, info);
-          // Prevent unbounded cache growth
-          if (ytmStreamCache.size > 200) {
-            const oldestKey = ytmStreamCache.keys().next().value;
-            if (oldestKey) ytmStreamCache.delete(oldestKey);
-          }
-          resolve(info);
-        } catch (parseErr) {
-          reject(new Error(`Failed to parse yt-dlp output: ${parseErr.message}`));
-        }
+  const runYtDlp = (useCookies) =>
+    new Promise((resolve, reject) => {
+      const args = [
+        '-f', YTM_QUALITY_FORMATS[q],
+        '--no-playlist',
+        '--no-warnings',
+        '-j',
+      ];
+      if (useCookies && YTDLP_COOKIES && fs.existsSync(YTDLP_COOKIES)) {
+        args.push('--cookies', YTDLP_COOKIES);
       }
-    );
-  }).finally(() => {
+      args.push('--', `https://music.youtube.com/watch?v=${videoId}`);
+      execFile(
+        YTDLP_BIN,
+        args,
+        { timeout: 30_000, maxBuffer: 5 * 1024 * 1024, windowsHide: true },
+        (err, stdout, stderr) => {
+          if (err) {
+            const detail = String(stderr || err.message || '').trim().split('\n').pop();
+            return reject(new Error(detail || 'yt-dlp failed'));
+          }
+          try {
+            const line = String(stdout || '').trim().split('\n').find(Boolean);
+            const data = JSON.parse(line);
+            if (!data?.url) return reject(new Error('No audio stream URL returned'));
+            resolve(data);
+          } catch (parseErr) {
+            reject(new Error(`Failed to parse yt-dlp output: ${parseErr.message}`));
+          }
+        }
+      );
+    });
+
+  const job = (async () => {
+    let data;
+    try {
+      // Try without cookies first (avoids SABR/PO-token restrictions on normal tracks)
+      data = await runYtDlp(false);
+    } catch (firstErr) {
+      const canUseCookies = Boolean(YTDLP_COOKIES && fs.existsSync(YTDLP_COOKIES));
+      const msg = String(firstErr?.message || '');
+      if (canUseCookies && /sign in|not a bot|login|age|private|cookies/i.test(msg)) {
+        console.log(`  YT Cookies  : Using cookies for ${videoId}`);
+        data = await runYtDlp(true);
+      } else {
+        throw firstErr;
+      }
+    }
+    const info = {
+      url: data.url,
+      mime: getYtmMime(data.ext, data.mime_type),
+      abr: Number(data.abr) || 0,
+      quality: q,
+      headers: data.http_headers && typeof data.http_headers === 'object' ? data.http_headers : {},
+      expiresAt: parseUrlExpiryMs(data.url),
+    };
+    ytmStreamCache.set(cacheKey, info);
+    // Prevent unbounded cache growth
+    if (ytmStreamCache.size > 200) {
+      const oldestKey = ytmStreamCache.keys().next().value;
+      if (oldestKey) ytmStreamCache.delete(oldestKey);
+    }
+    return info;
+  })().finally(() => {
     ytmStreamInFlight.delete(cacheKey);
   });
 
@@ -2078,5 +2100,6 @@ server.listen(PORT, HOST, () => {
   console.log(`\n  ValMusic running!`);
   console.log(`  Web Player  : http://localhost:${PORT}`);
   console.log(`  OBS Overlay : http://localhost:${PORT}/overlay`);
-  console.log(`  Local Music : ${MUSIC_DIR}\n`);
+  console.log(`  Local Music : ${MUSIC_DIR}`);
+  console.log(`  YT Cookies  : ${YTDLP_COOKIES && fs.existsSync(YTDLP_COOKIES) ? `Loaded (${YTDLP_COOKIES})` : 'Not found'}\n`);
 });

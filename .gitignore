@@ -12,6 +12,8 @@ ValMusic.exe.WebView2/
 # Local user data & credentials (never commit personal history or tokens)
 data/library.json
 data/discord.json
+data/cookies.txt
+cookies.txt
 music/*
 !music/.gitkeep
 

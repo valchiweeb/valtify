@@ -33,7 +33,7 @@
 
 ## ✨ Fitur
 
-- **Streaming Audio Langsung via `yt-dlp`** — Streaming bebas iklan lewat HTML5 `<audio>` dengan dukungan HTTP `Range` (seeking halus), cache URL, dan fallback otomatis.
+- **Streaming Audio Langsung via `yt-dlp`** — Streaming bebas iklan lewat HTML5 `<audio>` dengan dukungan HTTP `Range` (seeking halus), cache URL, fallback `cookies.txt` pintar opsional (deteksi otomatis `data/cookies.txt` + log status di CMD), dan fallback kualitas otomatis.
 - **Mode Direct Audio (Sesuai EQ PC)** — Melewati `AudioContext` secara default agar suara streaming identik dengan file download dan mengikuti EQ Windows/Realtek/Dolby/Equalizer APO Anda.
 - **Ganti Kualitas Audio Seamless** — Pindah antara `HIGH`, `STD`, dan `LOW` langsung saat lagu berjalan dengan crossfade dual-deck (tanpa mengulang & tanpa jeda).
 - **Crossfade Ala Spotify** — Kurva equal-power `sin`/`cos` antar lagu (`Off`, `3s`, `6s`, `9s`, `12s`) dengan preload otomatis.
@@ -159,6 +159,7 @@ valtify/
 | `PORT` | `3456` | Port server lokal |
 | `HOST` | `0.0.0.0` | Alamat bind server |
 | `YTDLP_PATH` | `yt-dlp` | Path ke executable `yt-dlp` |
+| `YTDLP_COOKIES` | `data/cookies.txt` | Path file Netscape `cookies.txt` opsional sebagai fallback saat YouTube meminta login |
 | `DISCORD_CLIENT_ID` | — | Override `clientId` di `data/discord.json` |
 
 ---
